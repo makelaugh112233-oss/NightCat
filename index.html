@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NightCat | Search</title>
+    <style>
+        /* Global Styles */
+        body {
+            background-color: #0b0e14;
+            color: #e6edf3;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            transition: all 0.5s ease;
+            overflow-x: hidden;
+        }
+
+        /* Move content up when results appear */
+        body.searching {
+            justify-content: flex-start;
+            padding-top: 40px;
+        }
+
+        .cat-container {
+            margin-bottom: 30px;
+            transition: transform 0.3s ease, margin 0.5s ease;
+            cursor: pointer;
+        }
+
+        .logo-text {
+            font-size: 3.5rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            color: #00ff9d;
+            text-shadow: 0 0 20px rgba(0, 255, 157, 0.3);
+        }
+
+        body.searching .logo-text {
+            font-size: 2rem;
+        }
+
+        .search-wrapper {
+            position: relative;
+            z-index: 10;
+        }
+
+        .search-bar {
+            width: 580px;
+            padding: 18px 30px;
+            border-radius: 50px;
+            border: 2px solid #30363d;
+            background: #161b22;
+            color: white;
+            font-size: 1.2rem;
+            outline: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .search-bar:focus {
+            border-color: #00ff9d;
+            box-shadow: 0 0 30px rgba(0, 255, 157, 0.15);
+        }
+
+        /* Results Area */
+        #results-container {
+            width: 90%;
+            max-width: 700px;
+            margin-top: 40px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .result-item {
+            background: #161b22;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #30363d;
+            transition: transform 0.2s ease;
+        }
+
+        .result-item:hover {
+            transform: translateX(5px);
+            border-color: #00ff9d;
+        }
+
+        .result-item a {
+            color: #00ff9d;
+            text-decoration: none;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .result-item p {
+            color: #8b949e;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin: 8px 0 0 0;
+        }
+
+        .loading-text {
+            color: #00ff9d;
+            font-style: italic;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; }
+            50% { opacity: 1; }
+            100% { opacity: 0.5; }
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 20px;
+            font-size: 0.8rem;
+            color: #484f58;
+        }
+
+        /* Responsive for smaller screens */
+        @media (max-width: 600px) {
+            .search-bar { width: 90%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cat-container" onclick="location.reload()">
+        <div class="logo-text">NightCat</div>
+    </div>
+
+    <div class="search-wrapper">
+        <input type="text" id="search-input" class="search-bar" placeholder="Search the shadows..." autofocus>
+    </div>
+
+    <div id="results-container"></div>
+
+    <div class="footer">
+        NightCat Engine v1.0 • Running on Deepin 25
+    </div>
+
+    <script>
+        const searchInput = document.getElementById('search-input');
+        const resultsContainer = document.getElementById('results-container');
+        const body = document.body;
+
+        async function fetchResults(query) {
+    body.classList.add("searching");
+    resultsContainer.style.opacity = "1";
+    resultsContainer.innerHTML = "<p class=\"loading-text\">The cat is hunting...</p>";
+    try {
+        // New, more stable proxy and instance
+        const url = `https://api.allorigins.win/get?url=${encodeURIComponent(`https://searx.work/search?q=${query}&format=json`)}`;
+        const response = await fetch(url);
+        const resData = await response.json();
+        const data = JSON.parse(resData.contents);
+        resultsContainer.innerHTML = "";
+        if (!data.results || data.results.length === 0) {
+            resultsContainer.innerHTML = "<p>Empty alley... no results.</p>";
+            return;
+        }
+        data.results.slice(0, 10).forEach(result => {
+            const item = document.createElement("div");
+            item.className = "result-item";
+            item.innerHTML = `<a href="${result.url}" target="_blank">${result.title}</a><p>${result.content || ""}</p>`;
+            resultsContainer.appendChild(item);
+        });
+    } catch (e) {
+        resultsContainer.innerHTML = "<p style=\"color:#ff7b72\">The cat lost the trail.</p>";
+        console.error(e);
+    }
+}
+
+searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && searchInput.value.trim() !== "") {
+                fetchResults(searchInput.value);
+            }
+        });
+    </script>
+</body>
+</html>
